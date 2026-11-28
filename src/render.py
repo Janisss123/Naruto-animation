@@ -87,12 +87,31 @@ def draw_title(c, T):
     s = 0.6 + 0.4 * pop + 0.03 * T
     c.save()
     if VERT:
-        c.translate(OW_ / 2, 1230)
+        c.translate(OW_ / 2, 1230 if len(TITLE) <= 2 else 1180)
         c.scale(s * 0.92, s * 0.92)
     else:
         c.translate(W / 2, 800)
         c.scale(s, s)
     c.saveLayer(None, P(alpha=fade * pop))
+    if len(TITLE) > 2:
+        n = len(TITLE)
+        y = -(n - 1) * 62
+        for k, ln in enumerate(TITLE):
+            big = k == n - 1
+            size = 150 if big else 100
+            f = font('bangers', size)
+            wmax = 1000 if VERT else 1500
+            tw = f.measureText(ln) + 4 * len(ln)
+            if tw > wmax:
+                f = font('bangers', size * wmax / tw)
+            fill = lin(0, y - size, 0, y, [hexc('#ffb02a'), hexc('#ff5a10'), hexc('#d01818')], [0, 0.5, 1]) if big else \
+                   lin(0, y - size, 0, y, [hexc('#ffffff'), hexc('#ffe9a8')])
+            text_center(c, ln, 0, y, f, fill, hexc('#120808'), 16, hexc('#ff3010', 0.85), 26, spacing=4)
+            y += 150 if k == n - 2 else 108
+        sw = 900 * ease_out(seg(T, 0.2, 0.6))
+        c.drawPath(poly([(-sw / 2, y - 80), (sw / 2, y - 88), (sw / 2 - 30, y - 70), (-sw / 2 + 20, y - 65)]), P(hexc('#d01818')))
+        c.restore(); c.restore()
+        return
     f1 = font('bangers', 112)
     f2 = font('bangers', 124)
     fill1 = lin(0, -110, 0, 0, [hexc('#ffffff'), hexc('#ffe9a8')])

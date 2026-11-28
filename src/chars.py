@@ -37,6 +37,20 @@ CHAR = {
                    eye_shape='sharp', hairstyle='itachi', band='leaf', tear_lines=True),
     'shisui': dict(skin='pale', hair='#1c1d26', hair_dark='#09090e', hair_hi='#414860', eye='#2a2530', eye_dark='#0a0810',
                    eye_shape='round', hairstyle='obito', band='leaf'),
+    'naruto_c': dict(skin='tan', hair='#f6c12c', hair_dark='#d0861a', hair_hi='#fff09a', eye='#2f7de0', eye_dark='#123c8a',
+                   eye_shape='round', whiskers=True, hairstyle='naruto', band=None),
+    'sasuke_a': dict(skin='pale', hair='#232838', hair_dark='#0f121b', hair_hi='#4b5f8f', eye='#2a2530', eye_dark='#0a0810',
+                   eye_shape='sharp', hairstyle='sasuke', band=None),
+    'jiraiya': dict(skin='tan', hair='#eeeef2', hair_dark='#a8a8b8', hair_hi='#ffffff', eye='#3a2a20', eye_dark='#120a06',
+                   eye_shape='lazy', hairstyle='jiraiya', band='oil', red_lines=True),
+    'neji':   dict(skin='pale', hair='#3a2a24', hair_dark='#1a120e', hair_hi='#6a5040', eye='#e8e4f4', eye_dark='#b8b0d0',
+                   eye_shape='sharp', hairstyle='itachi', band='leaf', eye_type='byakugan'),
+    'nagato': dict(skin='pale', hair='#c0242a', hair_dark='#6a0a10', hair_hi='#ff6a60', eye='#b9b2d6', eye_dark='#6c5f9a',
+                   eye_shape='sharp', hairstyle='nagato', band=None, eye_type='rinnegan'),
+    'madara_old': dict(skin='pale', hair='#d8d8de', hair_dark='#8a8a96', hair_hi='#ffffff', eye='#b9b2d6', eye_dark='#6c5f9a',
+                   eye_shape='sharp', hairstyle='madara', band=None, eye_type='rinnegan', wrinkles=True),
+    'kaguya': dict(skin='zetsu', hair='#f4f2f8', hair_dark='#b8b4c8', hair_hi='#ffffff', eye='#e8e4f4', eye_dark='#b8b0d0',
+                   eye_shape='fem', hairstyle='kaguya', band=None, eye_type='byakugan', horns=True, third_eye=True, lips=True),
     'obito':  dict(skin='pale', hair='#1b1c24', hair_dark='#08080c', hair_hi='#3e4558', eye='#c0141c', eye_dark='#5a0408',
                    eye_shape='sharp', hairstyle='obito', band=None, scars=True, eye_type='sharingan'),
 }
@@ -139,13 +153,30 @@ def hair_shapes(style, t=0.0, wind=0.0):
         front += [spike((-110, -80), (-30, -140), (-30, 70), 0.12 + sway),  # long bangs over right eye
                   spike((-30, -140), (40, -136), (20, -40), 0.0),
                   spike((40, -136), (110, -80), (112, 90), -0.08 + sway)]
+    elif style == 'jiraiya':
+        cap = skia.Path(); cap.addOval(skia.Rect(-112, -200, 112, -15))
+        back.append(cap)
+        back += radial_spikes(0, -60, 100, [(a, 220 + 80 * abs(math.sin(a * 0.9)), 22, 0.16 + sway) for a in range(15, 170, 22)])
+        back += radial_spikes(0, -95, 95, [(a, 90 + 30 * math.sin(a), 12, sway) for a in range(185, 360, 20)])
+        front += [spike((-104, -70), (-60, -120), (-118, 60), 0.05), spike((60, -120), (104, -70), (118, 60), -0.05)]
+    elif style == 'nagato':
+        cap = skia.Path(); cap.addOval(skia.Rect(-112, -200, 112, -10))
+        back.append(cap)
+        back.append(spike((-110, -40), (110, -40), (0, 360), 0.0))
+        front += [spike((-110, -90), (20, -140), (-60, 120), 0.1 + sway * 0.4),
+                  spike((-20, -140), (110, -90), (112, 150), -0.06 + sway * 0.4)]
+    elif style == 'kaguya':
+        cap = skia.Path(); cap.addOval(skia.Rect(-115, -205, 115, -5))
+        back.append(cap)
+        back.append(smooth([(-130, -120), (-180, 200), (-200, 600), (0, 650), (200, 600), (180, 200), (130, -120)], True, 0.3))
+        front += [spike((-110, -90), (-10, -142), (-116, 170), 0.05 + sway * 0.3), spike((10, -142), (110, -90), (116, 170), -0.05 + sway * 0.3)]
     elif style == 'obito':
         cap = skia.Path(); cap.addOval(skia.Rect(-110, -200, 110, -20))
         back.append(cap)
         back += radial_spikes(0, -95, 92, [(a, 70 + 15 * math.sin(a * 2), 11, sway) for a in range(170, 380, 20)])
         front += [spike((-80, -118), (-30, -128), (-60, -70), 0.05), spike((-30, -130), (30, -130), (0, -78), 0),
                   spike((30, -128), (80, -118), (60, -70), -0.05)]
-    hl = {'naruto': -100, 'pain': -100, 'kakashi': -95, 'sasuke': -110, 'itachi': -105, 'konan': -105, 'madara': -110, 'obito': -105}[style]
+    hl = {'jiraiya': -100, 'nagato': -105, 'kaguya': -110, 'naruto': -100, 'pain': -100, 'kakashi': -95, 'sasuke': -110, 'itachi': -105, 'konan': -105, 'madara': -110, 'obito': -105}[style]
     cap = smooth([(-112, -40), (-104, -150), (0, -182), (104, -150), (112, -40), (70, hl + 6), (0, hl - 10), (-70, hl + 6)], True, 0.35)
     front.insert(0, cap)
     return back, front
@@ -249,6 +280,9 @@ def draw_eye(c, ex, ey, s, cfg, look=(0, 0), blink=0.0, etype='normal', angry=0.
         c.drawCircle(0, 0, 4 * scale, P(hexc('#0d0000')))
         c.drawCircle(0, 0, 13 * scale, P(hexc('#0d0000', 0.9), stroke=2))
         c.restore()
+    elif etype == 'byakugan':
+        c.drawOval(r, P(hexc('#f4f2fb')))
+        c.drawOval(r, P(hexc('#b8b0d0'), stroke=1.6))
     elif etype == 'mangekyo_n':
         c.save(); c.translate(ix, iy); c.rotate(-t * 120)
         sp = skia.Path()
@@ -348,6 +382,17 @@ def draw_band(c, kind, t=0.0, scratch=1.0):
         c.save(); c.translate(-14, 2); c.rotate(18)
         _plate(c, 'leaf', 1.0, 0)
         c.restore()
+        return
+    if kind == 'oil':
+        for sd in (-1, 1):
+            c.drawPath(poly([(sd * 30, -112), (sd * 60, -175), (sd * 70, -110)]), P(hexc('#c8ccd6')))
+            c.drawPath(poly([(sd * 30, -112), (sd * 60, -175), (sd * 70, -110)]), P(OUT, stroke=3))
+        band = skia.Path(); band.addRect(skia.Rect(-112, -112, 112, -72))
+        c.drawPath(band, P(hexc('#8a1a1a'))); c.drawPath(band, P(OUT, stroke=3))
+        r_ = skia.RRect.MakeRectXY(skia.Rect(-56, -110, 56, -74), 6, 6)
+        c.drawRRect(r_, P(shader=lin(0, -110, 0, -74, [hexc('#f0f3f8'), hexc('#a8b0bd')])))
+        c.drawRRect(r_, P(OUT, stroke=3))
+        c.drawCircle(0, -92, 9, P(hexc('#3a4050'), stroke=3))
         return
     band = skia.Path(); band.addRect(skia.Rect(-112, -112, 112, -72))
     c.drawPath(band, P(hexc('#1b2238')))
@@ -452,6 +497,17 @@ def draw_bust_body(c, outfit, t=0.0, wind=0.0, collar_up=False):
             v = poly([(-60, 220), (0, 330), (60, 220), (40, 205), (-40, 205)])
             c.drawPath(v, P(hexc('#2c2a38')))
             c.drawPath(v, P(OUT, stroke=3))
+    elif outfit in ('kimono_red', 'neji', 'robe'):
+        colA, colB = {'kimono_red': ('#c8302a', '#6a3a2a'), 'neji': ('#eeeae0', '#5a4a40'), 'robe': ('#f2f0f6', '#c8c4d4')}[outfit]
+        body = smooth([(-70, 190), (-260, 265 + sw), (-350, 420), (-370, 760), (370, 760), (350, 420), (260, 265 - sw), (70, 190)], True, 0.3)
+        c.drawPath(body, P(OUT, stroke=OW * 2))
+        c.drawPath(body, P(shader=lin(0, 180, 0, 760, [hexc(colA), mix(hexc(colA), hexc('#000000'), 0.35)])))
+        c.drawPath(neck, P(SKIN['tan' if kw_skin_tan[0] else 'pale'][0]))
+        v = poly([(-90, 200), (0, 420), (90, 200)])
+        c.drawPath(v, P(hexc(colB))); c.drawPath(v, P(OUT, stroke=4))
+        if outfit == 'kimono_red':
+            vest = smooth([(-260, 280), (-90, 220), (-60, 760), (-330, 760)], True, 0.2)
+            c.drawPath(vest, P(hexc('#5a6a3a'))); c.drawPath(vest, P(OUT, stroke=4))
     elif outfit in ('uchiha', 'anbu'):
         body = smooth([(-70, 190), (-255, 265 + sw), (-345, 420), (-365, 760), (365, 760), (345, 420), (255, 265 - sw), (70, 190)], True, 0.3)
         c.drawPath(body, P(OUT, stroke=OW * 2))
@@ -580,6 +636,8 @@ def draw_head(c, name, t=0.0, expr='neutral', look=(0, 0), blink=None, etype=Non
             e_t = 'sharingan' if s == 1 else 'normal'
         if name == 'obito':
             e_t = 'sharingan' if s == -1 else 'rinnegan'
+        if etype == 'dual':
+            e_t = 'mangekyo' if s == -1 else 'rinnegan'
         if e_t is None:
             continue
         if e_t == 'closed_smile' and name == 'kakashi' and s == 1:
@@ -588,6 +646,19 @@ def draw_head(c, name, t=0.0, expr='neutral', look=(0, 0), blink=None, etype=Non
         draw_brow(c, ex, 0, s, angry, sad, col=OUT if name not in ('naruto', 'pain', 'kakashi') else mix(hdark, OUT, 0.5))
     if name == 'kakashi' and etype == 'sharingan_reveal':
         c.drawLine(48 + tx, -46, 52 + tx, 52, P(hexc('#9a5a50'), stroke=4))
+    if cfg.get('red_lines'):
+        for s in (-1, 1):
+            c.drawLine(s * 46 + tx, 20, s * 52 + tx, 70, P(hexc('#c0242a'), stroke=5))
+    if cfg.get('wrinkles'):
+        for s in (-1, 1):
+            c.drawPath(smooth([(s * 30 + tx, 30), (s * 40 + tx, 70), (s * 30 + tx, 100)], False), P(skd, stroke=3))
+            c.drawLine(s * 70 + tx, -40, s * 90 + tx, -36, P(skd, stroke=3))
+    if etype == 'byakugan' and cfg.get('eye_type') != 'byakugan':
+        pass
+    if etype == 'byakugan':
+        for s in (-1, 1):
+            for k in range(3):
+                c.drawLine(s * (78 + k * 4) + tx, -14 + k * 10, s * (96 + k * 6) + tx, -22 + k * 14, P(skd, stroke=2.4))
     if cfg.get('tear_lines'):
         for s in (-1, 1):
             c.drawLine(s * 40 + tx, 18, s * 50 + tx, 42, P(skd, stroke=3))
@@ -641,6 +712,16 @@ def draw_head(c, name, t=0.0, expr='neutral', look=(0, 0), blink=None, etype=Non
             c.restore()
         c.drawCircle(0, 0, 6, P(hexc('#e8c0d0')))
         c.restore()
+    if cfg.get('horns'):
+        for s in (-1, 1):
+            hp_ = poly([(s * 60, -150), (s * 90, -270), (s * 100, -150)])
+            c.drawPath(hp_, P(OUT, stroke=6)); c.drawPath(hp_, P(hexc('#f4f2f8')))
+    if cfg.get('third_eye'):
+        te = smooth([(-16 + tx, -60), (0 + tx, -76), (16 + tx, -60), (0 + tx, -46)], True, 0.4)
+        c.drawPath(te, P(hexc('#ff1010', 0.6 + 0.4 * glow), blur=8, blend='add'))
+        c.drawPath(te, P(hexc('#d0121a')))
+        for k in range(1, 3):
+            c.drawCircle(tx, -61, k * 4, P(hexc('#2a0000'), stroke=1.2))
     if mask_mode == 'tobi_mask':
         draw_tobi_mask(c, t, crack)
 
@@ -680,7 +761,8 @@ def draw_tobi_mask(c, t, crack=0.0):
 
 # ---------------------------------------------------------------- bust composition
 def draw_bust(c, name, x, y, s, outfit=None, **kw):
-    outfit = outfit or {'naruto_u': 'uchiha', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha',
+    outfit = outfit or {'naruto_c': 'naruto_jacket', 'sasuke_a': 'sasuke', 'jiraiya': 'kimono_red', 'neji': 'neji', 'nagato': 'akatsuki',
+                        'madara_old': 'robe', 'kaguya': 'robe', 'naruto_u': 'uchiha', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha',
                         'naruto': 'naruto_jacket', 'sasuke': 'sasuke', 'pain': 'akatsuki', 'kakashi': 'kakashi',
                         'itachi': 'akatsuki', 'konan': 'akatsuki', 'madara': 'madara', 'obito': 'akatsuki'}[name]
     c.save(); c.translate(x, y); c.scale(s, s)
@@ -707,7 +789,8 @@ def draw_bust(c, name, x, y, s, outfit=None, **kw):
 def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfit=None, head_kw=None, back=False, arm=0.0, head_scale=0.66, sword=False):
     """Standing figure, feet at (x,y). Total height ~ 980 units * s (head 330 units)."""
     head_kw = head_kw or {}
-    outfit = outfit or {'naruto_u': 'uchiha_adult', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha_adult',
+    outfit = outfit or {'naruto_c': 'naruto_jacket', 'sasuke_a': 'sasuke', 'jiraiya': 'kimono_red', 'neji': 'neji', 'nagato': 'akatsuki',
+                        'madara_old': 'robe', 'kaguya': 'robe', 'naruto_u': 'uchiha_adult', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha_adult',
                         'naruto': 'akatsuki', 'pain': 'akatsuki', 'itachi': 'akatsuki', 'konan': 'akatsuki',
                         'obito': 'akatsuki', 'sasuke': 'sasuke', 'kakashi': 'kakashi', 'madara': 'madara', 'naruto_j': 'naruto_jacket'}.get(name, 'akatsuki')
     c.save(); c.translate(x, y); c.scale(s * facing, s)
@@ -763,6 +846,9 @@ def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfi
             'uchiha': (hexc('#202842'), hexc('#d8d4c8'), hexc('#202842'), SKIN['tan' if CHAR[name]['skin'] == 'tan' else 'pale'][0]),
             'uchiha_adult': (hexc('#202842'), hexc('#151a2a'), hexc('#6a4a9a'), SKIN['tan' if CHAR[name]['skin'] == 'tan' else 'pale'][0]),
             'anbu': (hexc('#c8ccd4'), hexc('#15161c'), hexc('#15161c'), SKIN['pale'][0]),
+            'kimono_red': (hexc('#c8302a'), hexc('#5a6a3a'), hexc('#5a6a3a'), SKIN['tan'][0]),
+            'neji': (hexc('#eeeae0'), hexc('#3a3236'), hexc('#3a3236'), SKIN['pale'][0]),
+            'robe': (hexc('#f2f0f6'), hexc('#d8d4e4'), hexc('#c8c4d4'), SKIN['zetsu'][0] if name == 'kaguya' else SKIN['pale'][0]),
         }[outfit]
         top, pants, belt, skin = pal
         swing = math.sin(t * 5) * 6

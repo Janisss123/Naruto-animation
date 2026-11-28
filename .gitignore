@@ -4,3 +4,5 @@ __pycache__/
 out/*.mp4
 build_u/
 out_u/*.mp4
+build_r/
+out_r/*.mp4
