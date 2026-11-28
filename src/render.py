@@ -7,6 +7,12 @@ import skia
 from gfx import *
 from fx import vignette, grain, flash
 from shots import SHOTS
+import fx as fxmod
+from vertical import focus, clamp_focus, CROP_W
+
+VERT = os.environ.get('VERT') == '1'
+OW_, OH_ = (1080, 1920) if VERT else (W, H)
+VS = 1920 / 1080
 
 TOTAL = 150.0
 NFRAMES = int(TOTAL * FPS)
@@ -34,6 +40,14 @@ def subtitle_lines(text, f, maxw=1560):
         m = max(f.measureText(a), f.measureText(b))
         if best is None or m < best[0]:
             best = (m, [a, b])
+    if best[0] <= maxw:
+        return best[1]
+    for i in range(1, len(words)):  # three balanced lines
+        for j in range(i + 1, len(words)):
+            ls = [' '.join(words[:i]), ' '.join(words[i:j]), ' '.join(words[j:])]
+            m = max(f.measureText(x) for x in ls)
+            if best is None or len(best[1]) == 2 or m < best[0]:
+                best = (m, ls)
     return best[1]
 
 def draw_subs(c, T):
@@ -44,15 +58,16 @@ def draw_subs(c, T):
             active = s
     if not active:
         return
-    f = font('inter_xb', 50)
-    lines = subtitle_lines(active['text'], f)
-    y0 = 1018 - (len(lines) - 1) * 60
+    f = font('inter_xb', 62 if VERT else 50)
+    lines = subtitle_lines(active['text'], f, 940 if VERT else 1560)
+    lh = 76 if VERT else 60
+    y0 = (1560 if VERT else 1018) - (len(lines) - 1) * lh
     a = min(1.0, (T - active['start'] + 0.03) / 0.08)
     for k, ln in enumerate(lines):
-        y = y0 + k * 60
+        y = y0 + k * lh
         tw = f.measureText(ln)
         blob = skia.TextBlob.MakeFromString(ln, f)
-        x = W / 2 - tw / 2
+        x = OW_ / 2 - tw / 2
         c.drawTextBlob(blob, x + 3, y + 4, P(hexc('#000000', 0.55 * a), blur=5))
         c.drawTextBlob(blob, x, y, P(hexc('#000000', a), stroke=9))
         c.drawTextBlob(blob, x, y, P(hexc('#ffffff', a)))
@@ -66,8 +81,12 @@ def draw_title(c, T):
         return
     s = 0.6 + 0.4 * pop + 0.03 * T
     c.save()
-    c.translate(W / 2, 800)
-    c.scale(s, s)
+    if VERT:
+        c.translate(OW_ / 2, 1230)
+        c.scale(s * 0.92, s * 0.92)
+    else:
+        c.translate(W / 2, 800)
+        c.scale(s, s)
     c.saveLayer(None, P(alpha=fade * pop))
     f1 = font('bangers', 112)
     f2 = font('bangers', 124)
@@ -91,7 +110,13 @@ def render_scene(c, i, T):
     sh = SHOTLIST[i]
     fn, _ = SHOTS[sh['id']]
     c.save()
-    fn(c, T - sh['start'], sh['end'] - sh['start'])
+    t, d = T - sh['start'], sh['end'] - sh['start']
+    if VERT:
+        fxx = clamp_focus(focus(sh['id'], t, d))
+        c.scale(VS, VS)
+        c.translate(-(fxx - CROP_W / 2), 0)
+        fxmod.VIEW = (fxx, H / 2, H * 0.62)
+    fn(c, t, d)
     c.restore()
 
 TRANS = 0.3
@@ -113,7 +138,10 @@ def render_frame(surface, fi):
             c.restore()
         elif mode == 'flash':
             flash(c, (1 - k) ** 2 * 0.95)
-    grain(c, T, 0.05)
+    if VERT:
+        c.save(); c.scale(VS, VS); grain(c, T, 0.05); c.restore()
+    else:
+        grain(c, T, 0.05)
     draw_title(c, T)
     draw_subs(c, T)
 
@@ -122,8 +150,8 @@ def frame_bytes(surface):
     return img.tobytes() if hasattr(img, 'tobytes') else bytes(img.toarray(colorType=skia.kRGBA_8888_ColorType))
 
 def render_range(a, b, out):
-    surface = skia.Surface(W, H)
-    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+    surface = skia.Surface(OW_, OH_)
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{OW_}x{OH_}', '-r', str(FPS), '-i', '-',
            '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-g', '60', out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for fi in range(a, b):
@@ -138,11 +166,11 @@ def main():
     mode = sys.argv[1]
     os.makedirs(ROOT + '/build', exist_ok=True)
     if mode == 'stills':
-        surface = skia.Surface(W, H)
+        surface = skia.Surface(OW_, OH_)
         for ts in sys.argv[2:]:
             T = float(ts)
             render_frame(surface, int(round(T * FPS)))
-            surface.makeImageSnapshot().save(ROOT + f'/build/still_{ts}.png')
+            surface.makeImageSnapshot().save(ROOT + f'/build/{"v" if VERT else ""}still_{ts}.png')
     elif mode == 'chunk':
         a, b, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
         render_range(a, b, out)
@@ -154,7 +182,7 @@ def main():
         procs = []
         files = []
         for k in range(nchunks):
-            out = ROOT + f'/build/chunk_{k:02d}.mp4'
+            out = ROOT + f'/build/{"v" if VERT else ""}chunk_{k:02d}.mp4'
             files.append(out)
             jobs.append([sys.executable, __file__, 'chunk', str(bounds[k]), str(bounds[k + 1]), out])
         running = []
@@ -167,10 +195,10 @@ def main():
                         raise SystemExit('chunk failed')
                     running.remove(pr)
             import time; time.sleep(0.5)
-        with open(ROOT + '/build/chunks.txt', 'w') as fh:
+        with open(ROOT + f'/build/{"v" if VERT else ""}chunks.txt', 'w') as fh:
             for f in files:
                 fh.write(f"file '{f}'\n")
-        subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', ROOT + '/build/chunks.txt', '-c', 'copy', ROOT + '/build/video.mp4'])
+        subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', ROOT + f'/build/{"v" if VERT else ""}chunks.txt', '-c', 'copy', ROOT + ('/build/vert_video.mp4' if VERT else '/build/video.mp4')])
         print('done')
 
 if __name__ == '__main__':

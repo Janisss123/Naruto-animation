@@ -93,8 +93,11 @@ def flash(c, a, col='#ffffff'):
     if a > 0:
         c.drawRect(skia.Rect(-W, -H, 2 * W, 2 * H), P(hexc(col, a)))
 
+VIEW = None  # (cx, cy, radius) override for vertical framing
+
 def vignette(c, a=0.7, col='#000000'):
-    c.drawRect(skia.Rect(0, 0, W, H), P(shader=rad(W / 2, H / 2, W * 0.75, [hexc(col, 0), hexc(col, 0), hexc(col, a)], [0, 0.55, 1])))
+    cx, cy, r = VIEW if VIEW else (W / 2, H / 2, W * 0.75)
+    c.drawRect(skia.Rect(-W, -H, 2 * W, 2 * H), P(shader=rad(cx, cy, r, [hexc(col, 0), hexc(col, 0), hexc(col, a)], [0, 0.55, 1])))
 
 def grade(c, col, a, blend='overlay'):
     c.drawRect(skia.Rect(0, 0, W, H), P(hexc(col, a), blend=blend))
