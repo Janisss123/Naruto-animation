@@ -1,0 +1,177 @@
+"""Render the film. Usage:
+  python3 src/render.py stills t1 t2 ...      -> build/still_<t>.png
+  python3 src/render.py video [workers]       -> build/video.mp4 (silent)"""
+import sys, json, os, subprocess, math
+sys.path.insert(0, os.path.dirname(__file__))
+import skia
+from gfx import *
+from fx import vignette, grain, flash
+from shots import SHOTS
+
+TOTAL = 150.0
+NFRAMES = int(TOTAL * FPS)
+TL = json.load(open(ROOT + '/build/timeline.json'))
+SEGS = TL['segments']
+
+def build_shots():
+    shots = []
+    for s in SEGS:
+        if not shots or shots[-1]['id'] != s['shot']:
+            shots.append(dict(id=s['shot'], start=s['start']))
+    shots[0]['start'] = 0.0
+    for i, sh in enumerate(shots):
+        sh['end'] = shots[i + 1]['start'] if i + 1 < len(shots) else TOTAL
+    return shots
+SHOTLIST = build_shots()
+
+def subtitle_lines(text, f, maxw=1560):
+    words = text.split()
+    if f.measureText(text) <= maxw:
+        return [text]
+    best = None
+    for i in range(1, len(words)):
+        a, b = ' '.join(words[:i]), ' '.join(words[i:])
+        m = max(f.measureText(a), f.measureText(b))
+        if best is None or m < best[0]:
+            best = (m, [a, b])
+    return best[1]
+
+def draw_subs(c, T):
+    active = None
+    for i, s in enumerate(SEGS):
+        nxt = SEGS[i + 1]['start'] if i + 1 < len(SEGS) else TOTAL
+        if s['start'] - 0.03 <= T < min(s['end'] + 0.45, nxt - 0.02):
+            active = s
+    if not active:
+        return
+    f = font('inter_xb', 50)
+    lines = subtitle_lines(active['text'], f)
+    y0 = 1018 - (len(lines) - 1) * 60
+    a = min(1.0, (T - active['start'] + 0.03) / 0.08)
+    for k, ln in enumerate(lines):
+        y = y0 + k * 60
+        tw = f.measureText(ln)
+        blob = skia.TextBlob.MakeFromString(ln, f)
+        x = W / 2 - tw / 2
+        c.drawTextBlob(blob, x + 3, y + 4, P(hexc('#000000', 0.55 * a), blur=5))
+        c.drawTextBlob(blob, x, y, P(hexc('#000000', a), stroke=9))
+        c.drawTextBlob(blob, x, y, P(hexc('#ffffff', a)))
+
+def draw_title(c, T):
+    if T >= 3.0:
+        return
+    pop = ease_out(seg(T, 0.0, 0.35))
+    fade = 1 - seg(T, 2.55, 2.95)
+    if fade <= 0:
+        return
+    s = 0.6 + 0.4 * pop + 0.03 * T
+    c.save()
+    c.translate(W / 2, 800)
+    c.scale(s, s)
+    c.saveLayer(None, P(alpha=fade * pop))
+    f1 = font('bangers', 112)
+    f2 = font('bangers', 124)
+    fill1 = lin(0, -110, 0, 0, [hexc('#ffffff'), hexc('#ffe9a8')])
+    fill2 = lin(0, 20, 0, 140, [hexc('#ffb02a'), hexc('#ff5a10'), hexc('#d01818')], [0, 0.5, 1])
+    text_center(c, 'WHAT IF NARUTO', 0, -10, f1, fill1, hexc('#120808'), 16, hexc('#ff3010', 0.85), 26, spacing=4)
+    text_center(c, 'JOINED THE AKATSUKI?', 0, 112, f2, fill2, hexc('#120808'), 16, hexc('#ff2010', 0.9), 30, spacing=4)
+    # slash underline
+    sw = 1000 * ease_out(seg(T, 0.2, 0.6))
+    c.drawPath(poly([(-sw / 2, 135), (sw / 2, 127), (sw / 2 - 30, 145), (-sw / 2 + 20, 150)]), P(hexc('#d01818')))
+    c.restore()
+    c.restore()
+
+def shot_at(T):
+    for i, sh in enumerate(SHOTLIST):
+        if sh['start'] <= T < sh['end']:
+            return i, sh
+    return len(SHOTLIST) - 1, SHOTLIST[-1]
+
+def render_scene(c, i, T):
+    sh = SHOTLIST[i]
+    fn, _ = SHOTS[sh['id']]
+    c.save()
+    fn(c, T - sh['start'], sh['end'] - sh['start'])
+    c.restore()
+
+TRANS = 0.3
+
+def render_frame(surface, fi):
+    T = fi / FPS
+    c = surface.getCanvas()
+    c.clear(hexc('#000000'))
+    i, sh = shot_at(T)
+    render_scene(c, i, T)
+    _, mode = SHOTS[sh['id']]
+    lt = T - sh['start']
+    if i > 0 and lt < TRANS:
+        k = lt / TRANS
+        if mode == 'fade':
+            prev = SHOTLIST[i - 1]
+            c.saveLayer(None, P(alpha=1 - ease(k)))
+            render_scene(c, i - 1, prev['end'] - 1e-3 + lt * 0.5)
+            c.restore()
+        elif mode == 'flash':
+            flash(c, (1 - k) ** 2 * 0.95)
+    grain(c, T, 0.05)
+    draw_title(c, T)
+    draw_subs(c, T)
+
+def frame_bytes(surface):
+    img = surface.makeImageSnapshot()
+    return img.tobytes() if hasattr(img, 'tobytes') else bytes(img.toarray(colorType=skia.kRGBA_8888_ColorType))
+
+def render_range(a, b, out):
+    surface = skia.Surface(W, H)
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+           '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-g', '60', out]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for fi in range(a, b):
+        render_frame(surface, fi)
+        arr = surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)
+        p.stdin.write(arr.tobytes())
+        if (fi - a) % 150 == 0:
+            print(f'[{out}] frame {fi}/{b}', flush=True)
+    p.stdin.close(); p.wait()
+
+def main():
+    mode = sys.argv[1]
+    os.makedirs(ROOT + '/build', exist_ok=True)
+    if mode == 'stills':
+        surface = skia.Surface(W, H)
+        for ts in sys.argv[2:]:
+            T = float(ts)
+            render_frame(surface, int(round(T * FPS)))
+            surface.makeImageSnapshot().save(ROOT + f'/build/still_{ts}.png')
+    elif mode == 'chunk':
+        a, b, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+        render_range(a, b, out)
+    elif mode == 'video':
+        nw = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+        nchunks = nw * 3
+        bounds = [round(NFRAMES * k / nchunks) for k in range(nchunks + 1)]
+        jobs = []
+        procs = []
+        files = []
+        for k in range(nchunks):
+            out = ROOT + f'/build/chunk_{k:02d}.mp4'
+            files.append(out)
+            jobs.append([sys.executable, __file__, 'chunk', str(bounds[k]), str(bounds[k + 1]), out])
+        running = []
+        while jobs or running:
+            while jobs and len(running) < nw:
+                running.append(subprocess.Popen(jobs.pop(0)))
+            for pr in running[:]:
+                if pr.poll() is not None:
+                    if pr.returncode != 0:
+                        raise SystemExit('chunk failed')
+                    running.remove(pr)
+            import time; time.sleep(0.5)
+        with open(ROOT + '/build/chunks.txt', 'w') as fh:
+            for f in files:
+                fh.write(f"file '{f}'\n")
+        subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', ROOT + '/build/chunks.txt', '-c', 'copy', ROOT + '/build/video.mp4'])
+        print('done')
+
+if __name__ == '__main__':
+    main()
