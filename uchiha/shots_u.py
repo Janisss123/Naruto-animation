@@ -602,3 +602,37 @@ SHOTS = {
     'clash': (clash, 'cut'), 'losing': (losing, 'cut'), 'twist': (twist, 'flash'), 'crow': (crow_shot, 'cut'), 'koto': (koto, 'flash'),
     'peace': (peace, 'fade'), 'ending': (ending, 'fade'), 'hat': (hat, 'cut'), 'brothers': (brothers, 'fade'), 'outro': (outro, 'fade'),
 }
+
+
+# ---------------------------------------------------------------- 9:16 framing (world-x center per shot)
+def focus(shot, t, d):
+    from vertical import pan
+    F = {'hook': 960, 'hook2': 960, 'seal': 1000, 'baby': 900, 'child': 960, 'coup': 960, 'massacre': 960, 'awaken': 960,
+         'burst': 800, 'spare': 800, 'spare2': 960, 'valley': 960, 'itachi_d': 960, 'mangekyo': 960, 'memories': 960,
+         'susanoo': 960, 'madara': 960, 'madara2': 1100, 'clash': 960, 'losing': 960, 'twist': 800, 'koto': 960, 'peace': 960,
+         'hat': 960, 'brothers': 960, 'outro': 960}
+    if shot in F:
+        return F[shot]
+    if shot == 'night':
+        return pan(380, 950, t, d, 0.3, 2.5)
+    if shot == 'compound':
+        return pan(760, 1160, t, d, 0.5, d - 0.5)
+    if shot == 'poke':
+        return 780 if t < 2.6 else pan(780, 1150, t, d, 2.6, d)
+    if shot == 'fireball':
+        return pan(430, 1300, t, d, 1.2, 3.0)
+    if shot == 'blade':
+        return pan(1280, 600, t, d, 0.6, 1.8)
+    if shot == 'rival':
+        return 480 if t < d * 0.5 else 1440
+    if shot == 'truth':
+        return pan(650, 1250, t, d, 2.0, 2.9)
+    if shot == 'war':
+        return pan(600, 1300, t, d)
+    if shot == 'sweep':
+        return pan(400, 1300, t, d, 0.2, 2.0)
+    if shot == 'crow':
+        return pan(900, 1180, t, d, 0.4, 1.8)
+    if shot == 'ending':
+        return pan(960, 1650, t, d, 0.3, d - 0.3)
+    return 960

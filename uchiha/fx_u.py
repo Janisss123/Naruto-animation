@@ -186,7 +186,7 @@ def baby(c, x, y, s, t, seal=1.0):
     head = smooth([(-200, -60), (-170, -170), (-80, -200), (-20, -150), (-20, -40), (-100, 10)], True, 0.45)
     c.drawPath(head, P(OUT, stroke=7)); c.drawPath(head, P(SKIN['tan'][0]))
     for k in range(5):
-        c.drawPath(poly([(-150 + k * 25, -190), (-140 + k * 25, -250 - (k % 2) * 20), (-125 + k * 25, -185)]), P(hexc('#1b1e2c')))
+        c.drawPath(poly([(-150 + k * 25, -190), (-140 + k * 25, -250 - (k % 2) * 20), (-125 + k * 25, -185)]), P(hexc('#f6c12c')))
     c.drawPath(smooth([(-150, -110), (-130, -118), (-110, -110)], False), P(OUT, stroke=4))
     c.drawPath(smooth([(-80, -110), (-60, -118), (-40, -110)], False), P(OUT, stroke=4))
     for k in range(3):

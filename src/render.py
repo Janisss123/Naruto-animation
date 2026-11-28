@@ -117,7 +117,7 @@ def render_scene(c, i, T):
     c.save()
     t, d = T - sh['start'], sh['end'] - sh['start']
     if VERT:
-        fxx = clamp_focus(focus(sh['id'], t, d))
+        fxx = clamp_focus((getattr(_shm, 'focus', None) or focus)(sh['id'], t, d))
         c.scale(VS, VS)
         c.translate(-(fxx - CROP_W / 2), 0)
         fxmod.VIEW = (fxx, H / 2, H * 0.62)
