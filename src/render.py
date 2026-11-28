@@ -6,7 +6,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 import skia
 from gfx import *
 from fx import vignette, grain, flash
-from shots import SHOTS
+BUILD = os.environ.get('BUILD', 'build')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', os.environ.get('PROJ', 'src')))
+import importlib
+_shm = importlib.import_module(os.environ.get('SHOTS_MOD', 'shots'))
+SHOTS = _shm.SHOTS
+TITLE = getattr(_shm, 'TITLE', ('WHAT IF NARUTO', 'JOINED THE AKATSUKI?'))
 import fx as fxmod
 from vertical import focus, clamp_focus, CROP_W
 
@@ -16,7 +21,7 @@ VS = 1920 / 1080
 
 TOTAL = 150.0
 NFRAMES = int(TOTAL * FPS)
-TL = json.load(open(ROOT + '/build/timeline.json'))
+TL = json.load(open(ROOT + '/' + BUILD + '/timeline.json'))
 SEGS = TL['segments']
 
 def build_shots():
@@ -92,8 +97,8 @@ def draw_title(c, T):
     f2 = font('bangers', 124)
     fill1 = lin(0, -110, 0, 0, [hexc('#ffffff'), hexc('#ffe9a8')])
     fill2 = lin(0, 20, 0, 140, [hexc('#ffb02a'), hexc('#ff5a10'), hexc('#d01818')], [0, 0.5, 1])
-    text_center(c, 'WHAT IF NARUTO', 0, -10, f1, fill1, hexc('#120808'), 16, hexc('#ff3010', 0.85), 26, spacing=4)
-    text_center(c, 'JOINED THE AKATSUKI?', 0, 112, f2, fill2, hexc('#120808'), 16, hexc('#ff2010', 0.9), 30, spacing=4)
+    text_center(c, TITLE[0], 0, -10, f1, fill1, hexc('#120808'), 16, hexc('#ff3010', 0.85), 26, spacing=4)
+    text_center(c, TITLE[1], 0, 112, f2, fill2, hexc('#120808'), 16, hexc('#ff2010', 0.9), 30, spacing=4)
     # slash underline
     sw = 1000 * ease_out(seg(T, 0.2, 0.6))
     c.drawPath(poly([(-sw / 2, 135), (sw / 2, 127), (sw / 2 - 30, 145), (-sw / 2 + 20, 150)]), P(hexc('#d01818')))
@@ -164,13 +169,13 @@ def render_range(a, b, out):
 
 def main():
     mode = sys.argv[1]
-    os.makedirs(ROOT + '/build', exist_ok=True)
+    os.makedirs(ROOT + '/' + BUILD, exist_ok=True)
     if mode == 'stills':
         surface = skia.Surface(OW_, OH_)
         for ts in sys.argv[2:]:
             T = float(ts)
             render_frame(surface, int(round(T * FPS)))
-            surface.makeImageSnapshot().save(ROOT + f'/build/{"v" if VERT else ""}still_{ts}.png')
+            surface.makeImageSnapshot().save(ROOT + '/' + BUILD + f'/{"v" if VERT else ""}still_{ts}.png')
     elif mode == 'chunk':
         a, b, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
         render_range(a, b, out)
@@ -182,7 +187,7 @@ def main():
         procs = []
         files = []
         for k in range(nchunks):
-            out = ROOT + f'/build/{"v" if VERT else ""}chunk_{k:02d}.mp4'
+            out = ROOT + '/' + BUILD + f'/{"v" if VERT else ""}chunk_{k:02d}.mp4'
             files.append(out)
             jobs.append([sys.executable, __file__, 'chunk', str(bounds[k]), str(bounds[k + 1]), out])
         running = []
@@ -195,10 +200,10 @@ def main():
                         raise SystemExit('chunk failed')
                     running.remove(pr)
             import time; time.sleep(0.5)
-        with open(ROOT + f'/build/{"v" if VERT else ""}chunks.txt', 'w') as fh:
+        with open(ROOT + '/' + BUILD + f'/{"v" if VERT else ""}chunks.txt', 'w') as fh:
             for f in files:
                 fh.write(f"file '{f}'\n")
-        subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', ROOT + f'/build/{"v" if VERT else ""}chunks.txt', '-c', 'copy', ROOT + ('/build/vert_video.mp4' if VERT else '/build/video.mp4')])
+        subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', ROOT + '/' + BUILD + f'/{"v" if VERT else ""}chunks.txt', '-c', 'copy', ROOT + '/' + BUILD + ('/vert_video.mp4' if VERT else '/video.mp4')])
         print('done')
 
 if __name__ == '__main__':

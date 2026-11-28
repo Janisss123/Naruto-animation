@@ -2,3 +2,5 @@ build/
 __pycache__/
 *.pyc
 out/*.mp4
+build_u/
+out_u/*.mp4

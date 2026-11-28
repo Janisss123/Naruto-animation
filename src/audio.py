@@ -11,7 +11,8 @@ TOTAL = 150.0
 N = int(TOTAL * SR)
 rng = np.random.default_rng(7)
 
-TL = json.load(open(ROOT + '/build/timeline.json'))
+BUILD = os.environ.get('BUILD', 'build')
+TL = json.load(open(ROOT + '/' + BUILD + '/timeline.json'))
 SEGS = TL['segments']
 SHOT = {}
 for s in SEGS:
@@ -540,7 +541,7 @@ def main():
     fx = build_sfx().stereo()
     fx = reverb(fx, 1.4, 0.15)
     print('narration...')
-    nar, sr = sf.read(ROOT + '/build/narration.wav')
+    nar, sr = sf.read(ROOT + '/' + BUILD + '/narration.wav')
     nar = signal.resample_poly(nar, SR, sr)
     nar = np.pad(nar, (0, max(0, N - len(nar))))[:N]
     # light voice processing: high-pass, presence, gentle compression
@@ -562,8 +563,8 @@ def main():
     fin = int(0.02 * SR); mix[:fin] *= np.linspace(0, 1, fin)[:, None]
     fo = int(2.5 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None] ** 1.5
     mix = np.tanh(mix * 1.1) / np.tanh(1.1)
-    sf.write(ROOT + '/build/mix_raw.wav', mix.astype(np.float32), SR, subtype='FLOAT')
-    sf.write(ROOT + '/build/music_only.wav', (mus * 0.9).astype(np.float32), SR, subtype='FLOAT')
+    sf.write(ROOT + '/' + BUILD + '/mix_raw.wav', mix.astype(np.float32), SR, subtype='FLOAT')
+    sf.write(ROOT + '/' + BUILD + '/music_only.wav', (mus * 0.9).astype(np.float32), SR, subtype='FLOAT')
     print('done')
 
 if __name__ == '__main__':

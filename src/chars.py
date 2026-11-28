@@ -27,6 +27,16 @@ CHAR = {
                    eye_shape='fem', hairstyle='konan', band=None, labret=True, lips=True),
     'madara': dict(skin='pale', hair='#191a22', hair_dark='#07070b', hair_hi='#3e4558', eye='#b9b2d6', eye_dark='#6c5f9a',
                    eye_shape='sharp', hairstyle='madara', band=None, eye_type='rinnegan'),
+    'naruto_u': dict(skin='tan', hair='#1b1e2c', hair_dark='#07080e', hair_hi='#5a6ea8', eye='#232030', eye_dark='#08060c',
+                   eye_shape='round', whiskers=True, hairstyle='naruto', band='leaf'),
+    'naruto_kid': dict(skin='tan', hair='#1b1e2c', hair_dark='#07080e', hair_hi='#5a6ea8', eye='#232030', eye_dark='#08060c',
+                   eye_shape='round', whiskers=True, hairstyle='naruto', band=None),
+    'sasuke_kid': dict(skin='pale', hair='#232838', hair_dark='#0f121b', hair_hi='#4b5f8f', eye='#2a2530', eye_dark='#0a0810',
+                   eye_shape='round', hairstyle='sasuke', band=None),
+    'itachi_y': dict(skin='pale', hair='#1c1d26', hair_dark='#09090e', hair_hi='#414860', eye='#2a2530', eye_dark='#0a0810',
+                   eye_shape='sharp', hairstyle='itachi', band='leaf', tear_lines=True),
+    'shisui': dict(skin='pale', hair='#1c1d26', hair_dark='#09090e', hair_hi='#414860', eye='#2a2530', eye_dark='#0a0810',
+                   eye_shape='round', hairstyle='obito', band='leaf'),
     'obito':  dict(skin='pale', hair='#1b1c24', hair_dark='#08080c', hair_hi='#3e4558', eye='#c0141c', eye_dark='#5a0408',
                    eye_shape='sharp', hairstyle='obito', band=None, scars=True, eye_type='sharingan'),
 }
@@ -200,7 +210,7 @@ def draw_eye(c, ex, ey, s, cfg, look=(0, 0), blink=0.0, etype='normal', angry=0.
     if etype == 'rinnegan':
         irx, iry = 22 * scale, 25 * scale
     col, dark = hexc(cfg['eye']), hexc(cfg['eye_dark'])
-    if etype in ('sharingan', 'mangekyo'):
+    if etype in ('sharingan', 'mangekyo', 'sharingan2', 'sharingan1', 'mangekyo_n'):
         col, dark = hexc('#d0121a'), hexc('#5a0408')
     if etype == 'fox':
         col, dark = hexc('#e0301a'), hexc('#6a0a04')
@@ -213,12 +223,13 @@ def draw_eye(c, ex, ey, s, cfg, look=(0, 0), blink=0.0, etype='normal', angry=0.
     c.drawOval(r, P(OUT, stroke=2.2))
     if etype == 'normal':
         c.drawOval(skia.Rect(ix - 6 * scale, iy - 7 * scale, ix + 6 * scale, iy + 7 * scale), P(hexc('#0a0a12')))
-    elif etype == 'sharingan':
+    elif etype in ('sharingan', 'sharingan2', 'sharingan1'):
         c.drawCircle(ix, iy, 4.5 * scale, P(hexc('#110000')))
         rr = 9.5 * scale
         c.drawCircle(ix, iy, rr, P(hexc('#2a0000', 0.8), stroke=1.4))
-        for k in range(3):
-            a = t * 3.0 + k * 2.094
+        ntm = {'sharingan': 3, 'sharingan2': 2, 'sharingan1': 1}[etype]
+        for k in range(ntm):
+            a = t * 3.0 + k * 6.283 / ntm
             tx, ty = ix + math.cos(a) * rr, iy + math.sin(a) * rr
             c.drawCircle(tx, ty, 3.6 * scale, P(hexc('#110000')))
             tail = skia.Path(); tail.moveTo(tx + math.cos(a + 1.57) * 3.4 * scale, ty + math.sin(a + 1.57) * 3.4 * scale)
@@ -237,6 +248,22 @@ def draw_eye(c, ex, ey, s, cfg, look=(0, 0), blink=0.0, etype='normal', angry=0.
             c.restore()
         c.drawCircle(0, 0, 4 * scale, P(hexc('#0d0000')))
         c.drawCircle(0, 0, 13 * scale, P(hexc('#0d0000', 0.9), stroke=2))
+        c.restore()
+    elif etype == 'mangekyo_n':
+        c.save(); c.translate(ix, iy); c.rotate(-t * 120)
+        sp = skia.Path()
+        for k in range(80):
+            a = k / 79 * 4.4 * math.pi
+            r_ = 1.5 * scale + k / 79 * 13 * scale
+            x_, y_ = math.cos(a) * r_, math.sin(a) * r_
+            sp.moveTo(x_, y_) if k == 0 else sp.lineTo(x_, y_)
+        c.drawPath(sp, P(hexc('#0d0000'), stroke=3.2 * scale))
+        for k in range(3):
+            c.save(); c.rotate(k * 120)
+            bl = poly([(0, -9 * scale), (5 * scale, -17 * scale), (-3 * scale, -14 * scale)])
+            c.drawPath(bl, P(hexc('#0d0000')))
+            c.restore()
+        c.drawCircle(0, 0, 14 * scale, P(hexc('#0d0000', 0.9), stroke=1.6 * scale))
         c.restore()
     elif etype == 'rinnegan':
         for k in range(1, 5):
@@ -377,6 +404,20 @@ def draw_red_cloud(c, cx, cy, s):
     c.drawPath(p, P(hexc('#ff5a50', 0.6), stroke=s * 0.05))
 
 # ---------------------------------------------------------------- body / outfits (bust)
+kw_skin_tan = [False]
+
+def uchiha_fan(c, x, y, s):
+    c.save(); c.translate(x, y); c.scale(s, s)
+    top = skia.Path(); top.addCircle(0, -20, 46)
+    c.drawPath(top, P(hexc('#ffffff'), stroke=6))
+    c.save(); c.clipRect(skia.Rect(-60, -80, 60, -12))
+    c.drawCircle(0, -20, 46, P(hexc('#d0141c')))
+    c.restore()
+    c.drawRect(skia.Rect(-46, -14, 46, 4), P(hexc('#f4f4f4')))
+    c.drawCircle(0, -20, 46, P(hexc('#ffffff'), stroke=6))
+    c.drawRoundRect(skia.Rect(-12, 4, 12, 80), 6, 6, P(hexc('#f4f4f4')))
+    c.restore()
+
 def draw_bust_body(c, outfit, t=0.0, wind=0.0, collar_up=False):
     sw = math.sin(t * 1.7) * 3
     neck = smooth([(-38, 100), (38, 100), (42, 230), (-42, 230)], True, 0.2)
@@ -411,6 +452,20 @@ def draw_bust_body(c, outfit, t=0.0, wind=0.0, collar_up=False):
             v = poly([(-60, 220), (0, 330), (60, 220), (40, 205), (-40, 205)])
             c.drawPath(v, P(hexc('#2c2a38')))
             c.drawPath(v, P(OUT, stroke=3))
+    elif outfit in ('uchiha', 'anbu'):
+        body = smooth([(-70, 190), (-255, 265 + sw), (-345, 420), (-365, 760), (365, 760), (345, 420), (255, 265 - sw), (70, 190)], True, 0.3)
+        c.drawPath(body, P(OUT, stroke=OW * 2))
+        c.drawPath(body, P(shader=lin(0, 180, 0, 760, [hexc('#232a40'), hexc('#121624')])))
+        if outfit == 'anbu':
+            vest = smooth([(-200, 280), (-80, 240), (80, 240), (200, 280), (230, 760), (-230, 760)], True, 0.2)
+            c.drawPath(vest, P(OUT, stroke=OW * 2)); c.drawPath(vest, P(shader=lin(0, 240, 0, 760, [hexc('#d8dce2'), hexc('#9aa0aa')])))
+            for y in (380, 470, 560):
+                c.drawLine(-200, y, 200, y, P(hexc('#6a707a'), stroke=4))
+        c.drawPath(neck, P(SKIN['tan' if outfit == 'uchiha' and kw_skin_tan[0] else 'pale'][0]))
+        col = smooth([(-120, 120), (-130, 260), (0, 290), (130, 260), (120, 120), (0, 160)], True, 0.3)
+        c.drawPath(col, P(OUT, stroke=OW * 2)); c.drawPath(col, P(shader=lin(0, 120, 0, 290, [hexc('#2c344e'), hexc('#161b2c')])))
+        if outfit == 'uchiha':
+            uchiha_fan(c, 230, 470, 0.9)
     elif outfit == 'naruto_jacket':
         body = smooth([(-70, 190), (-260, 265 + sw), (-350, 420), (-370, 760), (370, 760), (350, 420), (260, 265 - sw), (70, 190)], True, 0.3)
         c.drawPath(body, P(OUT, stroke=OW * 2))
@@ -471,7 +526,7 @@ def draw_bust_body(c, outfit, t=0.0, wind=0.0, collar_up=False):
 # ---------------------------------------------------------------- head
 def draw_head(c, name, t=0.0, expr='neutral', look=(0, 0), blink=None, etype=None, angry=0.0, sad=0.0,
               turn=0.0, wind=0.0, glow=0.0, band_scratch=1.0, fox_marks=False, back_view=False, mask_mode=None,
-              crack=0.0, tears=0.0):
+              crack=0.0, tears=0.0, tear_col='#bfe6ff'):
     cfg = CHAR[name]
     sk, skd, skh = SKIN[cfg['skin']]
     if etype is None:
@@ -539,7 +594,7 @@ def draw_head(c, name, t=0.0, expr='neutral', look=(0, 0), blink=None, etype=Non
     if tears > 0:
         for s in (-1, 1):
             ty = 20 + tears * 70
-            c.drawPath(smooth([(s * 44 + tx, 18), (s * 48 + tx, ty - 10), (s * 46 + tx, ty)], False), P(hexc('#bfe6ff', 0.8), stroke=5))
+            c.drawPath(smooth([(s * 44 + tx, 18), (s * 48 + tx, ty - 10), (s * 46 + tx, ty)], False), P(hexc(tear_col, 0.85), stroke=5 if tear_col == '#bfe6ff' else 7))
     # nose
     c.drawPath(smooth([(4 + tx * 1.4, 52), (-4 + tx * 1.4, 64), (6 + tx * 1.4, 66)], False), P(with_alpha(skd, 1), stroke=3))
     if cfg.get('piercings'):
@@ -625,13 +680,15 @@ def draw_tobi_mask(c, t, crack=0.0):
 
 # ---------------------------------------------------------------- bust composition
 def draw_bust(c, name, x, y, s, outfit=None, **kw):
-    outfit = outfit or {'naruto': 'naruto_jacket', 'sasuke': 'sasuke', 'pain': 'akatsuki', 'kakashi': 'kakashi',
+    outfit = outfit or {'naruto_u': 'uchiha', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha',
+                        'naruto': 'naruto_jacket', 'sasuke': 'sasuke', 'pain': 'akatsuki', 'kakashi': 'kakashi',
                         'itachi': 'akatsuki', 'konan': 'akatsuki', 'madara': 'madara', 'obito': 'akatsuki'}[name]
     c.save(); c.translate(x, y); c.scale(s, s)
     t = kw.get('t', 0.0)
     breathe = math.sin(t * 2.2) * 3
     c.save(); c.translate(0, breathe * 0.5)
     collar_up = kw.pop('collar_up', name in ('itachi',))
+    kw_skin_tan[0] = CHAR[name]['skin'] == 'tan'
     c.scale(0.78, 1.0)
     draw_bust_body(c, outfit, t, kw.get('wind', 0.0), collar_up=False)
     c.restore()
@@ -647,17 +704,18 @@ def draw_bust(c, name, x, y, s, outfit=None, **kw):
     c.restore()
 
 # ---------------------------------------------------------------- full body figure (wide shots)
-def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfit=None, head_kw=None, back=False, arm=0.0):
+def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfit=None, head_kw=None, back=False, arm=0.0, head_scale=0.66, sword=False):
     """Standing figure, feet at (x,y). Total height ~ 980 units * s (head 330 units)."""
     head_kw = head_kw or {}
-    outfit = outfit or {'naruto': 'akatsuki', 'pain': 'akatsuki', 'itachi': 'akatsuki', 'konan': 'akatsuki',
+    outfit = outfit or {'naruto_u': 'uchiha_adult', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha_adult',
+                        'naruto': 'akatsuki', 'pain': 'akatsuki', 'itachi': 'akatsuki', 'konan': 'akatsuki',
                         'obito': 'akatsuki', 'sasuke': 'sasuke', 'kakashi': 'kakashi', 'madara': 'madara', 'naruto_j': 'naruto_jacket'}.get(name, 'akatsuki')
     c.save(); c.translate(x, y); c.scale(s * facing, s)
     flap = math.sin(t * 6 + x) * 20 * (0.3 + wind)
     if pose == 'kneel':
         c.translate(0, 0)
     body_top = -760
-    HS = 0.66
+    HS = head_scale
     if outfit == 'akatsuki':
         hem = -20 if pose != 'kneel' else -10
         cloak = smooth([(-70, body_top + 10), (-170, body_top + 80), (-200, -300), (-250 - flap, hem), (-60, hem + 15),
@@ -702,6 +760,9 @@ def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfi
             'kakashi': (hexc('#4e5c32'), hexc('#262c40'), hexc('#262c40'), SKIN['pale'][0]),
             'madara': (hexc('#b01c22'), hexc('#2a2430'), hexc('#7a0e14'), SKIN['pale'][0]),
             'naruto_jacket': (hexc('#f47b20'), hexc('#1d1d24'), hexc('#f47b20'), SKIN['tan'][0]),
+            'uchiha': (hexc('#202842'), hexc('#d8d4c8'), hexc('#202842'), SKIN['tan' if CHAR[name]['skin'] == 'tan' else 'pale'][0]),
+            'uchiha_adult': (hexc('#202842'), hexc('#151a2a'), hexc('#6a4a9a'), SKIN['tan' if CHAR[name]['skin'] == 'tan' else 'pale'][0]),
+            'anbu': (hexc('#c8ccd4'), hexc('#15161c'), hexc('#15161c'), SKIN['pale'][0]),
         }[outfit]
         top, pants, belt, skin = pal
         swing = math.sin(t * 5) * 6
@@ -745,6 +806,14 @@ def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfi
             for sd in (-1, 1):
                 pad = smooth([(sd * 90, body_top + 30), (sd * 230, body_top + 50), (sd * 250, body_top + 170), (sd * 130, body_top + 150)], True, 0.3)
                 c.drawPath(pad, P(OUT, stroke=OW * 2)); c.drawPath(pad, P(shader=lin(0, body_top + 30, 0, body_top + 170, [hexc('#d02a30'), hexc('#7a0e14')])))
+        if outfit in ('uchiha', 'uchiha_adult') and back:
+            uchiha_fan(c, 0, body_top + 220, 1.3)
+        if sword:
+            hx_, hy_ = 190 + 250 * arm, body_top + 330 - 260 * arm
+            c.save(); c.translate(hx_, hy_); c.rotate(-60 + 50 * arm)
+            c.drawRect(skia.Rect(-6, -420, 6, 0), P(shader=lin(-6, 0, 6, 0, [hexc('#8a909c'), hexc('#ffffff'), hexc('#8a909c')])))
+            c.drawRect(skia.Rect(-10, 0, 10, 90), P(hexc('#1a1a22')))
+            c.restore()
         if outfit == 'kakashi':
             c.drawPath(smooth([(-110, body_top + 10), (0, body_top + 60), (110, body_top + 10), (110, body_top - 30), (-110, body_top - 30)], True, 0.3), P(hexc('#56663a')))
         c.save(); c.translate(0, body_top - 95); c.scale(HS, HS)
