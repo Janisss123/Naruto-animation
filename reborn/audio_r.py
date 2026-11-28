@@ -73,8 +73,8 @@ def build_music_r():
     a = S['kaguya']
     mus.add(pad([38, 45, 51], S['outro'] - a + 0.5, 500, 0.1, 0.5, 3), a, 0.4)
     mus.add(choir([62, 63, 69], S['outro'] - a, 0.5, 0.6), a, 0.25)
-    mus.add(sfx_impact(1.0), S['kaguya2'], 0.6)
-    mus.add(brass([38, 44, 50], 1.6, 0.01), S['kaguya2'], 0.35)
+    mus.add(sfx_impact(1.0), S['outro'] - 0.15, 0.6)
+    mus.add(brass([38, 44, 50], 1.6, 0.01), S['outro'] - 0.15, 0.3)
     prog = ['Bb', 'F', 'C', 'Dm']
     section_pad(mus, S['outro'], TOTAL, prog, 0.14, 1600, 4, choir_g=0.1)
     melody(mus, S['outro'] + 0.2, theme, B, 0.2, 'flute')
