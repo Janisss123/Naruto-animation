@@ -51,6 +51,12 @@ CHAR = {
                    eye_shape='sharp', hairstyle='madara', band=None, eye_type='rinnegan', wrinkles=True),
     'kaguya': dict(skin='zetsu', hair='#f4f2f8', hair_dark='#b8b4c8', hair_hi='#ffffff', eye='#e8e4f4', eye_dark='#b8b0d0',
                    eye_shape='fem', hairstyle='kaguya', band=None, eye_type='byakugan', horns=True, third_eye=True, lips=True),
+    'naruto_t': dict(skin='tan', hair='#f6c12c', hair_dark='#d0861a', hair_hi='#fff09a', eye='#2f7de0', eye_dark='#123c8a',
+                   eye_shape='round', whiskers=True, hairstyle='naruto', band='leaf'),
+    'minato': dict(skin='tan', hair='#f8d040', hair_dark='#c8901a', hair_hi='#fff4b0', eye='#2f7de0', eye_dark='#123c8a',
+                   eye_shape='round', hairstyle='sasuke', band='leaf'),
+    'kushina': dict(skin='pale', hair='#c8202a', hair_dark='#6a0a10', hair_hi='#ff6a60', eye='#7a6a9a', eye_dark='#3a2a5a',
+                   eye_shape='fem', hairstyle='kaguya', band=None, lips=True),
     'obito':  dict(skin='pale', hair='#1b1c24', hair_dark='#08080c', hair_hi='#3e4558', eye='#c0141c', eye_dark='#5a0408',
                    eye_shape='sharp', hairstyle='obito', band=None, scars=True, eye_type='sharingan'),
 }
@@ -761,7 +767,7 @@ def draw_tobi_mask(c, t, crack=0.0):
 
 # ---------------------------------------------------------------- bust composition
 def draw_bust(c, name, x, y, s, outfit=None, **kw):
-    outfit = outfit or {'naruto_c': 'naruto_jacket', 'sasuke_a': 'sasuke', 'jiraiya': 'kimono_red', 'neji': 'neji', 'nagato': 'akatsuki',
+    outfit = outfit or {'naruto_t': 'naruto_jacket', 'minato': 'kakashi', 'kushina': 'neji', 'naruto_c': 'naruto_jacket', 'sasuke_a': 'sasuke', 'jiraiya': 'kimono_red', 'neji': 'neji', 'nagato': 'akatsuki',
                         'madara_old': 'robe', 'kaguya': 'robe', 'naruto_u': 'uchiha', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha',
                         'naruto': 'naruto_jacket', 'sasuke': 'sasuke', 'pain': 'akatsuki', 'kakashi': 'kakashi',
                         'itachi': 'akatsuki', 'konan': 'akatsuki', 'madara': 'madara', 'obito': 'akatsuki'}[name]
@@ -789,7 +795,7 @@ def draw_bust(c, name, x, y, s, outfit=None, **kw):
 def draw_figure(c, name, x, y, s, pose='stand', t=0.0, facing=1, wind=0.0, outfit=None, head_kw=None, back=False, arm=0.0, head_scale=0.66, sword=False):
     """Standing figure, feet at (x,y). Total height ~ 980 units * s (head 330 units)."""
     head_kw = head_kw or {}
-    outfit = outfit or {'naruto_c': 'naruto_jacket', 'sasuke_a': 'sasuke', 'jiraiya': 'kimono_red', 'neji': 'neji', 'nagato': 'akatsuki',
+    outfit = outfit or {'naruto_t': 'naruto_jacket', 'minato': 'kakashi', 'kushina': 'neji', 'naruto_c': 'naruto_jacket', 'sasuke_a': 'sasuke', 'jiraiya': 'kimono_red', 'neji': 'neji', 'nagato': 'akatsuki',
                         'madara_old': 'robe', 'kaguya': 'robe', 'naruto_u': 'uchiha_adult', 'naruto_kid': 'uchiha', 'sasuke_kid': 'uchiha', 'itachi_y': 'anbu', 'shisui': 'uchiha_adult',
                         'naruto': 'akatsuki', 'pain': 'akatsuki', 'itachi': 'akatsuki', 'konan': 'akatsuki',
                         'obito': 'akatsuki', 'sasuke': 'sasuke', 'kakashi': 'kakashi', 'madara': 'madara', 'naruto_j': 'naruto_jacket'}.get(name, 'akatsuki')

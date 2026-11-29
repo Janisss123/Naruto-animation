@@ -47,13 +47,21 @@ def subtitle_lines(text, f, maxw=1560):
             best = (m, [a, b])
     if best[0] <= maxw:
         return best[1]
-    for i in range(1, len(words)):  # three balanced lines
-        for j in range(i + 1, len(words)):
-            ls = [' '.join(words[:i]), ' '.join(words[i:j]), ' '.join(words[j:])]
-            m = max(f.measureText(x) for x in ls)
-            if best is None or len(best[1]) == 2 or m < best[0]:
-                best = (m, ls)
-    return best[1]
+    # balanced greedy wrap onto as many lines as needed
+    n = 3
+    while True:
+        target = f.measureText(text) / n
+        lines, cur = [], ''
+        for w_ in words:
+            cand = (cur + ' ' + w_).strip()
+            if cur and (f.measureText(cand) > maxw or (f.measureText(cur) >= target and len(lines) < n - 1)):
+                lines.append(cur); cur = w_
+            else:
+                cur = cand
+        lines.append(cur)
+        if max(f.measureText(x) for x in lines) <= maxw or n >= 5:
+            return lines
+        n += 1
 
 def draw_subs(c, T):
     active = None

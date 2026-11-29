@@ -6,3 +6,5 @@ build_u/
 out_u/*.mp4
 build_r/
 out_r/*.mp4
+build_m/
+out_m/*.mp4
